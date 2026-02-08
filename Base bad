@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title BaseBadGuard
+ * @dev A community-curated blacklist to protect Base users from bad actors.
+ */
+contract BaseBadGuard is Ownable {
+    mapping(address => bool) public isBadActor;
+
+    event AddressFlagged(address indexed maliciousAddress, string reason);
+    event AddressCleared(address indexed clearedAddress);
+
+    constructor() Ownable(msg.sender) {}
+
+    // Flag a 'Bad' address to protect the community
+    function flagBadActor(address _maliciousAddress, string calldata _reason) external onlyOwner {
+        isBadActor[_maliciousAddress] = true;
+        emit AddressFlagged(_maliciousAddress, _reason);
+    }
+
+    // Remove an address if it was flagged in error
+    function clearAddress(address _clearedAddress) external onlyOwner {
+        isBadActor[_clearedAddress] = false;
+        emit AddressCleared(_clearedAddress);
+    }
+
+    // Modifier to use in other contracts: prevents 'Bad' actors from calling functions
+    modifier onlyGoodActors() {
+        require(!isBadActor[msg.sender], "Access denied: Address is on the Bad List");
+        _;
+    }
+}
